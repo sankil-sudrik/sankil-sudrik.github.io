@@ -883,7 +883,7 @@ function controlPanel(pub,getAssets,{content=CONTENT,src={...SRC,head:HEAD},gh=0
    A hidden address opens a sign-in box. It is not the lock: GitHub checks the owner's access key on every save.
    The key is never part of this page. It stays in the owner's browser and is sent only to api.github.com. */
 if(!window.claude?.use&&crypto?.subtle){
- const REPO='sankil-sudrik/sankil-sudrik.github.io',BRANCH='main',DOOR='0ddc0cbf620f10ca42e1b5249729788015420b476a48817aedc11e37d20e6118',API='https://api.github.com/repos/'+REPO;
+ const REPO='sankil-sudrik/sankil-sudrik.github.io',BRANCH='main',DOOR=['0ddc0cbf620f10ca42e1b5249729788015420b476a48817aedc11e37d20e6118','6666802692ddbc23e1d794c7759eb87333d414501eb8701934670417b8d31bf5'],API='https://api.github.com/repos/'+REPO;
  const hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
  const b64=blob=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result.slice(r.result.indexOf(',')+1));r.onerror=no;r.readAsDataURL(blob)});
  const link=key=>{const call=async(path,o={})=>{let r;try{r=await fetch(API+path,{cache:'no-store',method:o.method||'GET',body:o.body&&JSON.stringify(o.body),headers:{Authorization:'Bearer '+key,Accept:o.raw?'application/vnd.github.raw+json':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'}})}catch{throw{code:'offline'}}
@@ -905,7 +905,7 @@ if(!window.claude?.use&&crypto?.subtle){
  const enter=async(key,keep)=>{if(busy)return;busy=true;const b=q('.p');b.disabled=true;b.textContent='Checking…';try{const L=link(key),now=await L.open();store(keep?LS:SS,'sk-key',key);on=true;close();controlPanel(L,async()=>L,{...now,gh:1,forget})}
   catch(e){if(e?.code==='bad_key'||e?.code==='no_access')forget();ask(SAY[e?.code]||'Something went wrong. Try again.')}finally{busy=false;b.disabled=false;b.textContent='Open control panel'}};
  q('form').onsubmit=e=>{e.preventDefault();const k=q('#gh-key').value.trim();if(k)enter(k,q('#gh-keep').checked)};
- const knock=async()=>{const w=location.hash.slice(1);if(!w||hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(w.toLowerCase())))!==DOOR)return;history.replaceState(null,'',location.pathname);if(on){document.querySelector('.admb')?.click();return}const k=store(LS,'sk-key')||store(SS,'sk-key');k?enter(k,!!store(LS,'sk-key')):ask()};
+ const knock=async()=>{const w=(location.hash.length>1?location.hash:location.search).slice(1).toLowerCase().replace(/[^a-z0-9]/g,'');if(!w||!DOOR.includes(hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(w)))))return;history.replaceState(null,'',location.pathname);if(on){document.querySelector('.admb')?.click();return}const k=store(LS,'sk-key')||store(SS,'sk-key');k?enter(k,!!store(LS,'sk-key')):ask()};
  addEventListener('hashchange',knock);knock()}
 
 (async()=>{const c=window.claude;if(!c?.use)return;const u=await c.use('user');if(!((await u?.isOwner())??false))return;const pub=await c.use('artifact');if(pub)controlPanel(pub,()=>c.use('assets'))})().catch(e=>console.warn('Control panel unavailable:',e?.message));
